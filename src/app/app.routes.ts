@@ -17,6 +17,11 @@ export const routes: Routes = [
                 //.then(c=>c.DashboardPageComponent)
             },
             {
+                path: 'history/:query',
+                loadComponent: () => import('./gifs/pages/gif-history.component/gif-history.component')
+                //.then(c=>c.DashboardPageComponent)
+            },
+            {
                 path: '**',
                 redirectTo: 'trending'
             }
