@@ -20,10 +20,18 @@ const loadFronLocaleStorage=()=>{
 })
 export class GifService {
 
-
+  private trendingPage = signal(0);
   private http = inject(HttpClient);
   trendingGif = signal<Gif[]>([]);
-  trendingGifLoading = signal(true);
+  trendingGifGroup = computed<Gif[][]>(() => {
+    const groups = [];
+    for (let i = 0; i < this.trendingGif().length; i += 3) {
+      groups.push(this.trendingGif().slice(i, i + 3));
+    }
+
+    return groups; //[ [g1,g2,g3],[g4,g5]]
+  });
+  trendingGifLoading = signal(false);
   searchHistory = signal<Record<string, Gif[]>>(loadFronLocaleStorage());
   searchhistoryKeys = computed(() => Object.keys(this.searchHistory()));
   saveGifsToLocaleStorage = effect(()=>{
@@ -37,16 +45,25 @@ export class GifService {
   }
 
   loadTrendingGifs() {
+
+    if(this.trendingGifLoading())return;
+    this.trendingGifLoading.set(true);
+
     this.http.get<GiphyResponse>(`${environment.giphyURL}/gifs/trending`, {
       params: {
         api_key: environment.giphyApiKey,
-        limit: 20
+        limit: 20,
+        offset:this.trendingPage()*20,
       }
     }).subscribe(resp => {
       const gifs = GifMapper.mapGiphyItemsToGifArray(resp.data);
-      this.trendingGif.set(gifs);
+      this.trendingGif.update(cgifs=>[
+        ...cgifs, ...gifs
+      ]);
+      this.trendingPage.update(c=>c+1);
       this.trendingGifLoading.set(false);
       console.log({ gifs })
+
     })
 
   }
